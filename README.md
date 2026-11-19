@@ -129,6 +129,7 @@ two round trips (read, then a generation-checked write).
 
 ## See Also:
 
+* [lakebase-charglt](https://github.com/srmadscience/lakebase-charglt)
 * [mongodb-charglt](https://github.com/srmadscience/mongodb-charglt)
 * [oracle-charglt](https://github.com/srmadscience/oracle-charglt)
 * [postgres-charglt](https://github.com/srmadscience/postgres-charglt)

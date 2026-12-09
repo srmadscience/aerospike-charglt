@@ -639,7 +639,8 @@ public abstract class BaseChargingDemo {
         msg(fullUpdate + " full updates");
         msg(deltaUpdate + " delta updates");
 
-        double tps = tranCount;
+        // Failed calls don't count towards TPS
+        double tps = tranCount - shc.getCounter(ASYNC_ERROR);
         tps = tps / (System.currentTimeMillis() - startMsRun);
         tps = tps * 1000;
 
@@ -986,7 +987,8 @@ public abstract class BaseChargingDemo {
         long elapsedTimeMs = System.currentTimeMillis() - startMsRun;
         msg("Processed " + tranCount + " transactions in " + elapsedTimeMs + " milliseconds");
 
-        double tps = tranCount;
+        // Failed calls don't count towards TPS
+        double tps = tranCount - shc.getCounter(ASYNC_ERROR);
         tps = tps / (elapsedTimeMs / 1000d);
 
         msg("TPS = " + tps);

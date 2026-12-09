@@ -541,6 +541,7 @@ public abstract class BaseChargingDemo {
 
         // How many transactions we've done...
         int tranCount = 0;
+        int sentCount = 0;
         int inFlightCount = 0;
         int lockCount = 0;
         int contestedLockCount = 0;
@@ -571,6 +572,7 @@ public abstract class BaseChargingDemo {
                             .currentTimeMillis()) {
 
                         userState[oursession].startTran();
+                        sentCount++;
                         userState[oursession].setStatus(UserKVState.STATUS_TRYING_TO_LOCK);
                         GetAndLockUser(mainClient, userState[oursession], oursession);
                         lockCount++;
@@ -582,6 +584,7 @@ public abstract class BaseChargingDemo {
                 } else if (userState[oursession].getUserStatus() == UserKVState.STATUS_UNLOCKED) {
 
                     userState[oursession].startTran();
+                    sentCount++;
                     userState[oursession].setStatus(UserKVState.STATUS_TRYING_TO_LOCK);
                     GetAndLockUser(mainClient, userState[oursession], oursession);
                     lockCount++;
@@ -589,6 +592,7 @@ public abstract class BaseChargingDemo {
                 } else if (userState[oursession].getUserStatus() == UserKVState.STATUS_LOCKED) {
 
                     userState[oursession].startTran();
+                    sentCount++;
                     userState[oursession].setStatus(UserKVState.STATUS_UPDATING);
 
                     if (deltaProportion > r.nextInt(101)) {
@@ -615,7 +619,7 @@ public abstract class BaseChargingDemo {
 
             }
 
-            msg(tranCount + " transactions done...");
+            msg(sentCount + " transactions sent (" + (tranCount - sentCount) + " more skipped because the user was busy or locked)...");
             msg("All entries in queue, waiting for it to drain...");
             drain();
             msg("Queue drained...");
@@ -624,7 +628,7 @@ public abstract class BaseChargingDemo {
             globalQueries.shutdownNow();
         }
 
-        long transactionsPerMs = tranCount / Math.max(1, System.currentTimeMillis() - startMsRun);
+        long transactionsPerMs = sentCount / Math.max(1, System.currentTimeMillis() - startMsRun);
         msg("processed " + transactionsPerMs + " entries per ms while doing transactions...");
 
         long lockFailCount = 0;
@@ -639,8 +643,8 @@ public abstract class BaseChargingDemo {
         msg(fullUpdate + " full updates");
         msg(deltaUpdate + " delta updates");
 
-        // Failed calls don't count towards TPS
-        double tps = tranCount - shc.getCounter(ASYNC_ERROR);
+        // Count only the calls that worked: not the skipped ones, nor the failed ones
+        double tps = sentCount - shc.getCounter(ASYNC_ERROR);
         tps = tps / (System.currentTimeMillis() - startMsRun);
         tps = tps * 1000;
 
@@ -927,6 +931,7 @@ public abstract class BaseChargingDemo {
 
         // How many transactions we've done...
         long tranCount = 0;
+        long sentCount = 0;
         long inFlightCount = 0;
         long addCreditCount = 0;
         long reportUsageCount = 0;
@@ -948,6 +953,7 @@ public abstract class BaseChargingDemo {
                 } else {
 
                     users[randomuser].startTran();
+                    sentCount++;
 
                     if (users[randomuser].spendableBalance < 1000) {
 
@@ -985,10 +991,11 @@ public abstract class BaseChargingDemo {
         }
 
         long elapsedTimeMs = System.currentTimeMillis() - startMsRun;
-        msg("Processed " + tranCount + " transactions in " + elapsedTimeMs + " milliseconds");
+        msg("Processed " + sentCount + " transactions in " + elapsedTimeMs + " milliseconds ("
+                + inFlightCount + " more skipped because the user had one in flight)");
 
-        // Failed calls don't count towards TPS
-        double tps = tranCount - shc.getCounter(ASYNC_ERROR);
+        // Count only the calls that worked: not the skipped ones, nor the failed ones
+        double tps = sentCount - shc.getCounter(ASYNC_ERROR);
         tps = tps / (elapsedTimeMs / 1000d);
 
         msg("TPS = " + tps);
